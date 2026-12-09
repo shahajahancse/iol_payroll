@@ -278,87 +278,90 @@ class Grid_model extends CI_Model{
 	{
  		// $this->db->distinct();
  		$this->db->select("
- 				num.id as line_id, num.line_name_en, num.line_name_bn, sec.sec_name_en,
- 				IFNULL(SUM(CASE WHEN com.salary_draw = 1 THEN 1 ELSE 0 END), 0) AS emp_cash,
+  				dept.dept_id, dept.dept_name, sec.id AS sec_id, sec.sec_name_en, dept.dept_name AS line_name_en, dept.dept_bangla AS line_name_bn,
+ 				IFNULL(SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN 1 ELSE 0 END), 0) AS emp_cash,
  				IFNULL(SUM(CASE WHEN com.salary_draw = 2 THEN 1 ELSE 0 END), 0) AS emp_bank,
- 				IFNULL(SUM(CASE WHEN com.salary_draw = 1 THEN ss.gross_sal ELSE 0 END), 0) AS cash_sum,
+ 				IFNULL(SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.gross_sal ELSE 0 END), 0) AS cash_sum,
  				IFNULL(SUM(CASE WHEN com.salary_draw = 2 THEN ss.gross_sal ELSE 0 END), 0) AS bank_sum,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.basic_sal ELSE 0 END) AS cash_sum_basic_sal,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.basic_sal ELSE 0 END) AS cash_sum_basic_sal,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.basic_sal ELSE 0 END) AS bank_sum_basic_sal,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.house_r ELSE 0 END) AS cash_sum_house_r,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.house_r ELSE 0 END) AS cash_sum_house_r,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.house_r ELSE 0 END) AS bank_sum_house_r,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.medical_a ELSE 0 END) AS cash_sum_medical_a,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.medical_a ELSE 0 END) AS cash_sum_medical_a,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.medical_a ELSE 0 END) AS bank_sum_medical_a,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.food_allow ELSE 0 END) AS cash_sum_food_allow,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.food_allow ELSE 0 END) AS cash_sum_food_allow,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.food_allow ELSE 0 END) AS bank_sum_food_allow,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.trans_allow ELSE 0 END) AS cash_sum_trans_allow,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.trans_allow ELSE 0 END) AS cash_sum_trans_allow,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.trans_allow ELSE 0 END) AS bank_sum_trans_allow,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.ot_hour ELSE 0 END) AS cash_sum_ot_hour,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.ot_hour ELSE 0 END) AS cash_sum_ot_hour,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.ot_hour ELSE 0 END) AS bank_sum_ot_hour,
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.eot_hour ELSE 0 END) AS eot_cash_sum,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.eot_hour ELSE 0 END) AS eot_cash_sum,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.eot_hour ELSE 0 END) AS eot_bank_sum,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.ot_amount ELSE 0 END) AS cash_ot_amount,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.ot_amount ELSE 0 END) AS cash_ot_amount,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.ot_amount ELSE 0 END) AS bank_ot_amount,
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.eot_amount ELSE 0 END) AS eot_amount_cash_sum,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.eot_amount ELSE 0 END) AS eot_amount_cash_sum,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.eot_amount ELSE 0 END) AS eot_amount_bank_sum,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.eot_hr_for_sa ELSE 0 END) AS eot_hr_for_sa_cash_sum,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.eot_hr_for_sa ELSE 0 END) AS eot_hr_for_sa_cash_sum,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.eot_hr_for_sa ELSE 0 END) AS eot_hr_for_sa_bank_sum,
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.eot_amt_for_sa ELSE 0 END) AS eot_amt_for_sa_cash_sum,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.eot_amt_for_sa ELSE 0 END) AS eot_amt_for_sa_cash_sum,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.eot_amt_for_sa ELSE 0 END) AS eot_amt_for_sa_bank_sum,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.att_bonus ELSE 0 END) AS cash_att_bonus,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.att_bonus ELSE 0 END) AS cash_att_bonus,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.att_bonus ELSE 0 END) AS bank_att_bonus,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.net_pay ELSE 0 END) AS cash_sum_net_pay,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.net_pay ELSE 0 END) AS cash_sum_net_pay,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.net_pay ELSE 0 END) AS bank_sum_net_pay,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.festival_bonus ELSE 0 END) AS festival_bonus_cash,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.festival_bonus ELSE 0 END) AS festival_bonus_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.festival_bonus ELSE 0 END) AS festival_bonus_bank,
 
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.adv_deduct ELSE 0 END) AS adv_deduct_cash,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.adv_deduct ELSE 0 END) AS adv_deduct_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.adv_deduct ELSE 0 END) AS adv_deduct_bank,
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.abs_deduction ELSE 0 END) AS abs_deduction_cash,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.abs_deduction ELSE 0 END) AS abs_deduction_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.abs_deduction ELSE 0 END) AS abs_deduction_bank,
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.late_deduct ELSE 0 END) AS late_deduct_cash,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.late_deduct ELSE 0 END) AS late_deduct_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.late_deduct ELSE 0 END) AS late_deduct_bank,
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.others_deduct ELSE 0 END) AS others_deduct_cash,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.others_deduct ELSE 0 END) AS others_deduct_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.others_deduct ELSE 0 END) AS others_deduct_bank,
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.tax_deduct ELSE 0 END) AS tax_deduct_cash,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.tax_deduct ELSE 0 END) AS tax_deduct_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.tax_deduct ELSE 0 END) AS tax_deduct_bank,
- 				SUM(CASE WHEN com.salary_draw = 1 THEN ss.stamp ELSE 0 END) AS stam_deduct_cash,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.stamp ELSE 0 END) AS stam_deduct_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.stamp ELSE 0 END) AS stam_deduct_bank,
+
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN (ss.gross_sal - ss.total_deduct + ss.stamp + ss.adv_deduct) ELSE 0 END) AS sh_salary_amt_cash,
+ 				SUM(CASE WHEN com.salary_draw = 2 THEN (ss.gross_sal - ss.total_deduct + ss.stamp + ss.adv_deduct) ELSE 0 END) AS sh_salary_amt_bank,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN (ss.ot_amount + ss.eot_amount) ELSE 0 END) AS sh_ot_amt_cash,
+ 				SUM(CASE WHEN com.salary_draw = 2 THEN (ss.ot_amount + ss.eot_amount) ELSE 0 END) AS sh_ot_amt_bank,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.arrear_amount ELSE 0 END) AS sh_arrear_cash,
+ 				SUM(CASE WHEN com.salary_draw = 2 THEN ss.arrear_amount ELSE 0 END) AS sh_arrear_bank,
+ 				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN (ss.gross_sal - ss.total_deduct + ss.att_bonus + ss.ot_amount + ss.eot_amount + ss.arrear_amount - ss.penalty_deduct) ELSE 0 END) AS sh_net_pay_cash,
+ 				SUM(CASE WHEN com.salary_draw = 2 THEN (ss.gross_sal - ss.total_deduct + ss.att_bonus + ss.ot_amount + ss.eot_amount + ss.arrear_amount - ss.penalty_deduct) ELSE 0 END) AS sh_net_pay_bank,
  			");
 
+		// LEFT JOIN so that no employee is dropped if line/section/com info is missing
 		$this->db->from('pay_salary_sheet as ss');
-		$this->db->from('pr_emp_com_info as com');
-		$this->db->from('emp_line_num as num');
-		$this->db->from('emp_section as sec');
+		$this->db->join('pr_emp_com_info as com', 'ss.emp_id = com.emp_id', 'left');
+		$this->db->join('emp_depertment as dept', 'ss.dept_id = dept.dept_id', 'left');
+		$this->db->join('emp_section as sec', 'ss.sec_id = sec.id', 'left');
 
-		$this->db->where("ss.line_id = num.id");
-		$this->db->where("ss.emp_id = com.emp_id");
-		$this->db->where("ss.sec_id = sec.id");
 		$this->db->where("ss.salary_month", $salary_month);
 		$this->db->where("ss.unit_id", $unit_id);
 		if ($type != null) {
 			$this->db->where("ss.eot_amount   != ",0);
 			$this->db->where("ss.eot_hour     > ",0);
 		}
-		$this->db->group_by([
-			'num.id',
-			'num.line_name_en',
-			'num.line_name_bn',
-			'sec.sec_name_en'
-		]);
-		// $this->db->group_by("num.id");
-		$this->db->order_by("num.line_name_en");
+		// group by department so each department appears once in the summary
+		$this->db->group_by(['ss.dept_id', 'ss.sec_id']);
+		$this->db->order_by('dept.dept_id');
+		$this->db->order_by('sec.sec_name_en');
 		return $this->db->get()->result();
 	}
 

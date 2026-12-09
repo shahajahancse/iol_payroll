@@ -244,7 +244,9 @@ class Salary_report_con extends CI_Controller {
 		$sql 		  = $this->input->post('sql');
 		$grid_emp_id  = explode(',', trim($sql));
 		// dd($unit_id);
-		$data["values"] = $this->Grid_model->actual_summary_report($salary_month,$unit_id, $stop_salary );
+		// NOTE: 3rd param is $type (EOT-only filter). Do not pass $stop_salary here,
+		// otherwise only employees with EOT are counted.
+		$data["values"] = $this->Grid_model->actual_summary_report($salary_month, $unit_id);
 		// dd($data["values"]);
 		$data["salary_month"] = $salary_month;
 		$data["grid_emp_id"]  = $grid_emp_id;

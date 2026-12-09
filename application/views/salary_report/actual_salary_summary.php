@@ -42,6 +42,25 @@ border:1px #000000 solid;
 	 width:170px;
 }
 </style>
+<style type="text/css">
+body{ font-family:'Segoe UI',Tahoma,Arial,sans-serif; color:#1f2937; }
+table.sal{ border-collapse:separate !important; border-spacing:0; border:1px solid #1e3a5f !important; border-radius:6px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.12); }
+.sal tr td{ border:0 !important; border-bottom:1px solid #d9e0ea !important; border-right:1px solid #e3e8f0 !important; padding:5px 8px !important; font-family:'Segoe UI',Tahoma,Arial,sans-serif; }
+.sal tr td:last-child{ border-right:0 !important; }
+/* header */
+.sal tr:first-child td{ background:linear-gradient(#274c77,#1e3a5f) !important; color:#fff; font-size:12px; text-align:center; vertical-align:middle; border-right:1px solid #3b5f8f !important; border-bottom:0 !important; letter-spacing:.3px; }
+/* department rows */
+.sal tr.dept-row td{ background:#dbe7f5 !important; color:#14365d; font-weight:700; font-size:13px !important; text-align:left; border-top:1px solid #9db7d6 !important; border-bottom:1px solid #9db7d6 !important; padding:6px 10px !important; }
+.sal tr.dept-row .mp-badge{ float:right; background:#1e3a5f; color:#fff; border-radius:10px; padding:1px 10px; font-size:11px; font-weight:600; }
+/* section rows */
+.sal tr.sec-row td{ background:#fff; font-size:12px; }
+.sal tr.sec-row td:first-child{ padding-left:22px !important; font-size:12px !important; color:#374151; }
+.sal tr.sec-row:nth-child(even) td{ background:#f7f9fc; }
+.sal tr.sec-row:hover td{ background:#eaf2fd !important; }
+/* grand total */
+.sal tr.grand-row td{ background:linear-gradient(#274c77,#1e3a5f) !important; color:#fff; font-size:13px !important; font-weight:700; border-right:1px solid #3b5f8f !important; border-bottom:0 !important; }
+@media print{ .sal{ box-shadow:none; } .sal tr:first-child td,.sal tr.grand-row td,.sal tr.dept-row td{ -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
+</style>
 </head>
 
 <body>
@@ -83,7 +102,7 @@ $this->load->view("head_english");
 	<table class="sal" border="1" cellspacing="0" cellpadding="0" style="font-size:12px; margin:0 auto;">
 
 		<tr height="20" align="center" style="font-weight:bold; background-color:#CCC;">
-			<td height="60"  width="200">Section</td>
+			<td height="60"  width="200">Department</td>
 			<td   width="150">Total MP</td>
 			<td   width="150">Cash MP</td>
 			<td   width="150">Bank MP</td>
@@ -130,16 +149,28 @@ $this->load->view("head_english");
 			//     }
 			// }
 			// $count = count($counts);
+		// department-wise MP count for header rows
+		$dept_mp = array();
+		foreach($values as $r0){
+			$k0 = isset($r0->dept_id) ? $r0->dept_id : 0;
+			$dept_mp[$k0] = (isset($dept_mp[$k0]) ? $dept_mp[$k0] : 0) + $r0->emp_cash + $r0->emp_bank;
+		}
+		$prev_dept = null;
 		foreach($values as $row)
 		{
-			echo "<tr>";
+			$cur_dept = isset($row->dept_id) ? $row->dept_id : 0;
+			if ($cur_dept !== $prev_dept) {
+				$dname = !empty($row->dept_name) ? $row->dept_name : 'Not Assigned';
+				echo "<tr class='dept-row'><td colspan='16'>".$dname."<span class='mp-badge'>Total MP: ".$dept_mp[$cur_dept]."</span></td></tr>";
+				$prev_dept = $cur_dept;
+			}
+			echo "<tr class='sec-row'>";
 			
-			echo "<td  style='text-align:left; padding-left:3px; font-size:10px;'>";
-			echo isset($row->sec_name_en) ? $row->sec_name_en : $row->line_name_en;
+			echo "<td style='text-align:left;'>";
+			echo isset($row->sec_name_en) ? $row->sec_name_en : (isset($row->line_name_en) ? $row->line_name_en : 'Not Assigned');
 			echo "</td>";
 			
-			$total_emp = $row->emp_cash; 
-            // + $row->emp_bank;
+			$total_emp = $row->emp_cash + $row->emp_bank;
 			echo "<td align='center'>";
 			echo $total_emp;
 			echo "</td>";
@@ -153,62 +184,52 @@ $this->load->view("head_english");
 			echo "<td align='center'>";
 			echo $row->emp_bank;
 			echo "</td>";
-			$gt_bank_mp = $gt_bank_mp ;
-            // + $row->emp_bank;
-			// $total_gross_salary = 0;			
-			$total_gross_salary = $row->cash_sum ;
-            // + $row->bank_sum;
+			$gt_bank_mp = $gt_bank_mp + $row->emp_bank;
+			$total_gross_salary = $row->cash_sum + $row->bank_sum;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_gross_salary);
 			echo "</td>";
 			$gt_gross = $gt_gross + $total_gross_salary;
 			
 			//BASIC SALARY		
-			$total_basic_salary = $row->cash_sum_basic_sal ;
-            // + $row->bank_sum_basic_sal;			
+			$total_basic_salary = $row->cash_sum_basic_sal + $row->bank_sum_basic_sal;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_basic_salary);
 			echo "</td>";
 			$gt_basic = $gt_basic + $total_basic_salary;
 			
 			//HOUSE RENT		
-			$total_house_rent = $row->cash_sum_house_r ;
-            // + $row->bank_sum_house_r;		
+			$total_house_rent = $row->cash_sum_house_r + $row->bank_sum_house_r;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_house_rent);
 			echo "</td>";
 			$gt_house_r = $gt_house_r + $total_house_rent;
 			
 			//MEDICAL ALLOWANCE	
-			$total_medical_a = $row->cash_sum_medical_a ;
-            // + $row->bank_sum_medical_a;
+			$total_medical_a = $row->cash_sum_medical_a + $row->bank_sum_medical_a;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_medical_a);
 			echo "</td>";
 			$gt_medical = $gt_medical + $total_medical_a;
 			
 			//FOOD ALLOWANCE	
-			$total_food_allow = $row->cash_sum_food_allow ;
-            // + $row->bank_sum_food_allow;
+			$total_food_allow = $row->cash_sum_food_allow + $row->bank_sum_food_allow;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_food_allow);
 			echo "</td>";
 			$gt_food = $gt_food + $total_food_allow;
 			
 			//TRANSPORT ALLOWANCE	
-			$total_trans_allow = $row->cash_sum_trans_allow ;
-            // + $row->bank_sum_trans_allow;
+			$total_trans_allow = $row->cash_sum_trans_allow + $row->bank_sum_trans_allow;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_trans_allow);
 			echo "</td>";
 			$gt_transport = $gt_transport + $total_trans_allow;
 	
-			$total_eot_amount = (float)$row->eot_amount_cash_sum + (float)$row->eot_amount_bank_sum;
-			$total_ot_amount = (float)$row->cash_ot_amount + (float)$row->bank_ot_amount + $total_eot_amount;
+			// Same formulas as actual_salary_sheet.php
+			$total_ot_amount = (float)$row->sh_ot_amt_cash + (float)$row->sh_ot_amt_bank;
 			$total_attn_bonus = (float)$row->cash_att_bonus + (float)$row->bank_att_bonus;
-			$total_net_pay = (float)$row->cash_sum_net_pay + (float)$row->bank_sum_net_pay + $total_eot_amount;
-					
-			$total_salary_amount = $total_net_pay - ($total_ot_amount + $total_attn_bonus); 
+			$total_salary_amount = (float)$row->sh_salary_amt_cash + (float)$row->sh_salary_amt_bank;
 			
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_salary_amount);
@@ -235,14 +256,14 @@ $this->load->view("head_english");
 			$gt_attn_bonus = $gt_attn_bonus + $total_attn_bonus;
 			
 			//CASH TOTAL NET WAGES
-			$cash_net_wages = (float)$row->cash_sum_net_pay + (float)$row->eot_amount_cash_sum + (float)$row->stam_deduct_cash;
+			$cash_net_wages = (float)$row->sh_net_pay_cash;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($cash_net_wages);
 			echo "</td>";
 			$gt_cash_salary = $gt_cash_salary + $cash_net_wages;
 			
 			//BANK TOTAL NET WAGES
-			$bank_net_wages = (float)$row->bank_sum_net_pay + (float)$row->eot_amount_bank_sum + (float)$row->stam_deduct_bank;
+			$bank_net_wages = (float)$row->sh_net_pay_bank;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($bank_net_wages);
 			echo "</td>";
@@ -259,7 +280,7 @@ $this->load->view("head_english");
 
 			echo "</tr>";
 		}
-		echo "<tr style='font-weight:bold; background-color:#CCC; font-size: 15px'>";
+		echo "<tr class='grand-row'>";
 		
 		echo "<td align='center'>";
 		echo "Total";
