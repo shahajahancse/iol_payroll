@@ -325,6 +325,8 @@ class Grid_model extends CI_Model{
 
  				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.adv_deduct ELSE 0 END) AS adv_deduct_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.adv_deduct ELSE 0 END) AS adv_deduct_bank,
+				SUM(ss.total_deduct) AS total_deduct,
+                SUM(ss.penalty_deduct) AS penalty_deduct,
  				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.abs_deduction ELSE 0 END) AS abs_deduction_cash,
  				SUM(CASE WHEN com.salary_draw = 2 THEN ss.abs_deduction ELSE 0 END) AS abs_deduction_bank,
  				SUM(CASE WHEN IFNULL(com.salary_draw,1) != 2 THEN ss.late_deduct ELSE 0 END) AS late_deduct_cash,
@@ -932,7 +934,8 @@ class Grid_model extends CI_Model{
 			pr_emp_shift_log.eot,
 			pr_emp_shift_log.deduction_hour,
 			pr_emp_shift_log.modify_eot,
-			IFNULL(per_shift.shift_name, pr_emp_shift.shift_name) AS emp_per_shift
+			IFNULL(per_shift.shift_name, pr_emp_shift.shift_name) AS emp_per_shift,
+			(CASE WHEN pr_emp_com_info.emp_type = 1 THEN "Worker" WHEN pr_emp_com_info.emp_type = 2 THEN "Factory" ELSE NULL END) AS worker_type
 		');
 
 		$this->db->from('pr_emp_com_info');
@@ -945,6 +948,7 @@ class Grid_model extends CI_Model{
 		$this->db->join('pr_emp_shift_log', 'pr_emp_shift_log.emp_id = pr_emp_com_info.emp_id', 'LEFT');
 		$this->db->join('pr_emp_shift', 'pr_emp_shift.id = IFNULL(pr_emp_shift_log.shift_id, pr_emp_com_info.emp_shift)', 'LEFT');
 		$this->db->join('pr_emp_shift as per_shift', 'per_shift.id = pr_emp_com_info.emp_per_shift', 'LEFT');
+		$this->db->join('emp_category_status', 'emp_category_status.id = pr_emp_com_info.emp_cat_id', 'LEFT');
 
 		// Mandatory filters
 		$this->db->where('pr_emp_shift_log.shift_log_date', $date);
@@ -996,6 +1000,8 @@ class Grid_model extends CI_Model{
 			$this->db->where("pr_emp_shift.shift_name NOT LIKE '%punch%'");
 		}
 
+		$this->db->order_by('pr_emp_com_info.emp_cat_id', 'ASC');
+		$this->db->order_by('emp_depertment.dept_name', 'ASC');
 		$this->db->order_by('emp_section.sec_name_en', 'ASC');
 		$this->db->order_by('pr_emp_com_info.emp_line_id', 'ASC');
 		$this->db->order_by('pr_emp_com_info.emp_id', 'ASC');

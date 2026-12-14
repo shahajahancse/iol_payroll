@@ -101,42 +101,36 @@ $this->load->view("head_english");
 	
 	<table class="sal" border="1" cellspacing="0" cellpadding="0" style="font-size:12px; margin:0 auto;">
 
-		<tr height="20" align="center" style="font-weight:bold; background-color:#CCC;">
+		<tr height="20" align="center" style="font-weight:bold; background-color:#F2F2F2;">
 			<td height="60"  width="200">Department</td>
-			<td   width="150">Total MP</td>
-			<td   width="150">Cash MP</td>
-			<td   width="150">Bank MP</td>
+			<td   width="150">Total Employees</td>
 			<td   width="150">Gross  Salary</td>
 			<td   width="150">Basic  Salary</td>
 			<td   width="150">House Rent</td>
 			<td   width="150">Medical Allowance</td>
 			<td   width="150">Food Allowance</td>
 			<td   width="150">Conveyance Allowance </td>
-			<td   width="150">Salary Amount</td>
-			<td   width="150">OT Hour</td>
 			<td   width="150">OT Amount</td>
-			<td   width="150">Attn Bonus</td>
-			<td   width="150">Cash TTl Amount</td>
-			<td   width="150">Bank TTl Amount</td>
-			<td   width="150">Cash & Bank TTL Amount</td>
+			<td   width="150">Arrear Bill</td>
+			<td   width="150">Payable Amount</td>
+			<td   width="150" style="white-space:nowrap;">Total Deduction<br>(absent + late + before / after absent)</td>
+			<td   width="150">Penalty</td>
+			<td   width="150">Net Amount</td>
 		</tr>
   	
 		<?php
 			$gt_mp 			= 0;
-			$gt_cash_mp 	= 0;
-			$gt_bank_mp 	= 0;
 			$gt_gross 		= 0;
 			$gt_basic 		= 0;
 			$gt_house_r		= 0;
 			$gt_medical 	= 0;
 			$gt_food 		= 0;
 			$gt_transport 	= 0;
-			$gt_salary_amt 	= 0;
-			$gt_ot_hour 	= 0;
 			$gt_ot_amount 	= 0;
-			$gt_attn_bonus 	= 0;
-			$gt_cash_salary = 0;
-			$gt_bank_salary = 0;
+			$gt_arrear = 0;
+			$gt_total_amount = 0;
+			$gt_total_deduct = 0;
+			$gt_penalty_deduct = 0;
 			$gt_net_salary	= 0;
 			$total_gross_salary = 0;
 			// dd($values);
@@ -161,7 +155,7 @@ $this->load->view("head_english");
 			$cur_dept = isset($row->dept_id) ? $row->dept_id : 0;
 			if ($cur_dept !== $prev_dept) {
 				$dname = !empty($row->dept_name) ? $row->dept_name : 'Not Assigned';
-				echo "<tr class='dept-row'><td colspan='16'>".$dname."<span class='mp-badge'>Total MP: ".$dept_mp[$cur_dept]."</span></td></tr>";
+				echo "<tr class='dept-row'><td colspan='14'>".$dname."<span class='mp-badge'>Total MP: ".$dept_mp[$cur_dept]."</span></td></tr>";
 				$prev_dept = $cur_dept;
 			}
 			echo "<tr class='sec-row'>";
@@ -176,15 +170,6 @@ $this->load->view("head_english");
 			echo "</td>";
 			$gt_mp = $gt_mp + $total_emp;
 			 
-			echo "<td align='center'>";
-			echo $row->emp_cash;
-			echo "</td>";
-			$gt_cash_mp = $gt_cash_mp + $row->emp_cash;
-			
-			echo "<td align='center'>";
-			echo $row->emp_bank;
-			echo "</td>";
-			$gt_bank_mp = $gt_bank_mp + $row->emp_bank;
 			$total_gross_salary = $row->cash_sum + $row->bank_sum;
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_gross_salary);
@@ -226,48 +211,50 @@ $this->load->view("head_english");
 			echo "</td>";
 			$gt_transport = $gt_transport + $total_trans_allow;
 	
-			// Same formulas as actual_salary_sheet.php
 			$total_ot_amount = (float)$row->sh_ot_amt_cash + (float)$row->sh_ot_amt_bank;
-			$total_attn_bonus = (float)$row->cash_att_bonus + (float)$row->bank_att_bonus;
-			$total_salary_amount = (float)$row->sh_salary_amt_cash + (float)$row->sh_salary_amt_bank;
-			
-			echo "<td align='right' style='padding-right:5px;'>";
-			echo number_format($total_salary_amount);
-			echo "</td>";
-			$gt_salary_amt = $gt_salary_amt + $total_salary_amount;
-			
-			//TOTAL OT HOUR (Full OT = regular OT + extra OT)
-			$total_ot_hour = (float)$row->cash_sum_ot_hour + (float)$row->eot_cash_sum + (float)$row->bank_sum_ot_hour + (float)$row->eot_bank_sum;
-			echo "<td align='right' style='padding-right:5px;'>";
-			echo number_format($total_ot_hour); // Full OT
-			echo "</td>";
-			$gt_ot_hour = $gt_ot_hour + $total_ot_hour;
 			
 			//TOTAL OT AMOUNT 
 			echo "<td align='right' style='padding-right:5px;'>";
 			echo number_format($total_ot_amount);
 			echo "</td>";
 			$gt_ot_amount = $gt_ot_amount + $total_ot_amount;
-						
-			//TOTAL ATTENDANCE BONUS
+
+			$total_arrear = (float)$row->sh_arrear_cash + (float)$row->sh_arrear_bank;
 			echo "<td align='right' style='padding-right:5px;'>";
-			echo number_format($total_attn_bonus);
+			echo number_format($total_arrear);
 			echo "</td>";
-			$gt_attn_bonus = $gt_attn_bonus + $total_attn_bonus;
-			
-			//CASH TOTAL NET WAGES
+			$gt_arrear += $total_arrear;
+
+			$total_deduct = (float)$row->total_deduct;
+			$total_stamp_deduct = (float)$row->stam_deduct_cash + (float)$row->stam_deduct_bank;
+			$total_adv_deduct = (float)$row->adv_deduct_cash + (float)$row->adv_deduct_bank;
+			$total_attn_bonus = (float)$row->cash_att_bonus + (float)$row->bank_att_bonus;
+			$total_amount = $total_gross_salary
+				- $total_deduct
+				+ $total_stamp_deduct
+				+ $total_adv_deduct
+				+ $total_ot_amount
+				+ $total_attn_bonus
+				+ $total_arrear;
+			echo "<td align='right' style='padding-right:5px;'>";
+			echo number_format($total_amount);
+			echo "</td>";
+			$gt_total_amount += $total_amount;
+
+			echo "<td align='right' style='padding-right:5px;'>";
+			echo number_format($total_deduct);
+			echo "</td>";
+			$gt_total_deduct += $total_deduct;
+
+			$total_penalty_deduct = (float)$row->penalty_deduct;
+			echo "<td align='right' style='padding-right:5px;'>";
+			echo number_format($total_penalty_deduct);
+			echo "</td>";
+			$gt_penalty_deduct += $total_penalty_deduct;
+
+			//NET AMOUNT AFTER DEDUCTIONS
 			$cash_net_wages = (float)$row->sh_net_pay_cash;
-			echo "<td align='right' style='padding-right:5px;'>";
-			echo number_format($cash_net_wages);
-			echo "</td>";
-			$gt_cash_salary = $gt_cash_salary + $cash_net_wages;
-			
-			//BANK TOTAL NET WAGES
 			$bank_net_wages = (float)$row->sh_net_pay_bank;
-			echo "<td align='right' style='padding-right:5px;'>";
-			echo number_format($bank_net_wages);
-			echo "</td>";
-			$gt_bank_salary = $gt_bank_salary + $bank_net_wages;
 			
 			//CASH & BANK TOTAL NET WAGES
 			$total_net_pay_with_stamp = $cash_net_wages + $bank_net_wages;							 	
@@ -288,14 +275,6 @@ $this->load->view("head_english");
 		
 		echo "<td align='center'>";
 		echo $gt_mp;
-		echo "</td>";
-		
-		echo "<td align='center'>";
-		echo $gt_cash_mp;
-		echo "</td>";
-		
-		echo "<td align='center'>";
-		echo $gt_bank_mp;
 		echo "</td>";
 		
 		echo "<td align='right' style='padding-right:5px;'>";
@@ -323,27 +302,25 @@ $this->load->view("head_english");
 		echo "</td>";
 
 		echo "<td align='right' style='padding-right:5px;'>";
-		echo number_format($gt_salary_amt);
-		echo "</td>";
-
-		echo "<td align='right' style='padding-right:5px;'>";
-		echo number_format($gt_ot_hour);
-		echo "</td>";
-
-		echo "<td align='right' style='padding-right:5px;'>";
 		echo number_format($gt_ot_amount);
 		echo "</td>";
 
 		echo "<td align='right' style='padding-right:5px;'>";
-		echo number_format($gt_attn_bonus);
+		echo number_format($gt_arrear);
 		echo "</td>";
+
 		echo "<td align='right' style='padding-right:5px;'>";
-		echo number_format($gt_cash_salary);
+		echo number_format($gt_total_amount);
 		echo "</td>";
-		
+
 		echo "<td align='right' style='padding-right:5px;'>";
-		echo number_format($gt_bank_salary);
+		echo number_format($gt_total_deduct);
 		echo "</td>";
+
+		echo "<td align='right' style='padding-right:5px;'>";
+		echo number_format($gt_penalty_deduct);
+		echo "</td>";
+
 		echo "<td align='right' style='padding-right:5px;'>";
 		echo number_format($gt_net_salary);
 		echo "</td>";
@@ -351,7 +328,7 @@ $this->load->view("head_english");
 		echo "</tr>";
 	?>
 		<tr>
-			<td colspan="17">
+			<td colspan="14">
 				<?php $this->load->view("authorised_signature");?>
 			</td>
 		</tr>

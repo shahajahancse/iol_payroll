@@ -85,17 +85,22 @@
 						</select>
 					</div>
 				</div>
+				<div class="col-md-6">
+					<div class="form-group" style="margin-bottom: 10px !important;">
+						<label class="control-label">Employee Type</label>
+						<select name="emp_type" id="emp_type" class="form-control input-sm">
+							<option value="">All Employee Types</option>
+							<option value="1">Worker</option>
+							<option value="2">Factory</option>
+						</select>
+					</div>
+				</div>
 				<!-- department -->
 				<div class="col-md-6">
 					<div class="form-group" style="margin-bottom: 10px !important;">
 						<label>Department </label>
 						<select class="form-control input-sm dept" id='dept' name='dept'>
-							<?php 
-								$dpts = $this->db->where('unit_id', 1)->get('emp_depertment'); ?>
-								<option value=''>Select Department</option>
-								<?php foreach ($dpts->result() as $key => $val) { ?>
-									<option value='<?= $val->dept_id ?>'><?= $val->dept_name ?></option>
-							<?php } ?>
+							<option value=''>Select Department</option>
 						</select>
 					</div>
 				</div>
@@ -626,6 +631,7 @@
 			var line = document.getElementById('line').value;
 			var desig = document.getElementById('desig').value;
 			var status = document.getElementById('status').value;
+			var empType = document.getElementById('emp_type').value;
 			var searchi = document.getElementById('searchi') ? document.getElementById('searchi').value : '';
 			var shift = document.getElementById('shift') ? document.getElementById('shift').value : '';
 
@@ -635,6 +641,7 @@
 				type: 'GET',
 				data: {
 					"status": status,
+					"emp_type": empType,
 					"searchi": searchi,
 					"shift": shift
 				},
@@ -666,83 +673,102 @@
 		}
 
 		$(document).ready(function() {
+			function setDropdownOptions(selector, placeholder, options) {
+				var $dropdown = $(selector).empty();
+				$dropdown.append($('<option />').val('').text(placeholder));
+				$.each(options, function(id, name) {
+					$dropdown.append($('<option />').val(id).text(name));
+				});
+			}
+
+			function loadDepartments() {
+				var unit = $('#unit_id').val();
+				var empType = $('#emp_type').val() || '0';
+				$.ajax({
+					type: "POST",
+					url: hostname + "common/ajax_department_by_unit_id/" + unit + "/" + empType,
+					dataType: "json",
+					success: function(options) {
+						setDropdownOptions('#dept', 'Select Department', options);
+					},
+					error: function() {
+						alert('Unable to load departments.');
+					}
+				});
+			}
+
+			function loadSections() {
+				var dept = $('#dept').val();
+				setDropdownOptions('#section', '-- Select Section --', {});
+				if (!dept) {
+					return;
+				}
+
+				var unit = $('#unit_id').val();
+				var empType = $('#emp_type').val() || '0';
+				$.ajax({
+					type: "POST",
+					url: hostname + "common/ajax_section_by_dept_id/" + dept + "/" + unit + "/" + empType,
+					dataType: "json",
+					success: function(options) {
+						setDropdownOptions('#section', '-- Select Section --', options);
+					},
+					error: function() {
+						alert('Unable to load sections.');
+					}
+				});
+			}
+
+			function loadDesignations() {
+				var unit = $('#unit_id').val();
+				var empType = $('#emp_type').val() || '0';
+				var dept = $('#dept').val() || '0';
+				var section = $('#section').val() || '0';
+				$.ajax({
+					type: "POST",
+					url: hostname + "common/ajax_designation_by_unit/" + unit + "/" + empType + "/" + dept + "/" + section,
+					dataType: "json",
+					success: function(options) {
+						setDropdownOptions('#desig', '-- Select Designation --', options);
+					},
+					error: function() {
+						alert('Unable to load designations.');
+					}
+				});
+			}
+
 			// select all item or deselect all item
 			$("#select_all").click(function() {
 				$('input:checkbox').not(this).prop('checked', this.checked);
 				get_checked_emp();
 			});
 
-			// Load designation on section change
-			$('#section').change(function() {
-				$('.desig').addClass('form-control input-sm');
-				$(".desig > option").remove();
-				$.ajax({
-					type: "POST",
-					url: hostname + "common/ajax_designation_by_unit/1",
-					success: function(func_data) {
-						$('.desig').append("<option value=''>-- Select Designation --</option>");
-						$.each(func_data, function(id, name) {
-							var opt = $('<option />');
-							opt.val(id);
-							opt.text(name);
-							$('.desig').append(opt);
-						});
-					}
-				});
-				// load employee
+			$('#emp_type').change(function() {
+				setDropdownOptions('#dept', 'Select Department', {});
+				setDropdownOptions('#section', '-- Select Section --', {});
+				setDropdownOptions('#desig', '-- Select Designation --', {});
+				loadDepartments();
+				loadDesignations();
 				grid_emp_list();
 			});
 
-			// Section dropdown on dept change
+			// Load sections and designations for the selected department.
 			$('#dept').change(function() {
-				$('.section').addClass('form-control input-sm');
-				$(".section > option").remove();
-				$(".desig > option").remove();
-				var id = $('#dept').val();
-				$.ajax({
-					type: "POST",
-					url: hostname + "common/ajax_section_by_dept_id/" + id,
-					success: function(func_data) {
-						$('.section').append("<option value=''>-- Select Section --</option>");
-						$.each(func_data, function(id, name) {
-							var opt = $('<option />');
-							opt.val(id);
-							opt.text(name);
-							$('.section').append(opt);
-						});
-					}
-				});
-				$.ajax({
-					type: "POST",
-					url: hostname + "common/ajax_designation_by_unit/1",
-					success: function(func_data) {
-						$('.desig').append("<option value=''>-- Select Designation --</option>");
-						$.each(func_data, function(id, name) {
-							var opt = $('<option />');
-							opt.val(id);
-							opt.text(name);
-							$('.desig').append(opt);
-						});
-					}
-				});
-				// load employee
+				setDropdownOptions('#section', '-- Select Section --', {});
+				setDropdownOptions('#desig', '-- Select Designation --', {});
+				loadSections();
+				loadDesignations();
 				grid_emp_list();
 			});
 
-			// Initial load of designations and employee list
-			$.ajax({
-				type: "POST",
-				url: hostname + "common/ajax_designation_by_unit/1",
-				success: function(func_data) {
-					$('.desig').append("<option value=''>-- Select Designation --</option>");
-					$.each(func_data, function(id, name) {
-						var opt = $('<option />');
-						opt.val(id);
-						opt.text(name);
-						$('.desig').append(opt);
-					});
-				}
+			$('#section').change(function() {
+				setDropdownOptions('#desig', '-- Select Designation --', {});
+				loadDesignations();
+				grid_emp_list();
 			});
+
+			loadDepartments();
+			loadDesignations();
 			grid_emp_list();
 		});
 	</script>

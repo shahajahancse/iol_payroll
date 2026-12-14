@@ -59,6 +59,9 @@ class Common extends CI_Controller {
         if (!empty($_GET['status'])) {
             $this->db->where('com.emp_cat_id', $_GET['status']);
         }
+        if (isset($_GET['emp_type']) && in_array($_GET['emp_type'], array('1', '2'), true)) {
+            $this->db->where('com.emp_type', $_GET['emp_type']);
+        }
         if (!empty($searchInput)) {
             $searchTerms = explode(',', $searchInput);
             foreach ($searchTerms as $index => $term) {
@@ -89,6 +92,7 @@ class Common extends CI_Controller {
         $line           = $_GET['line'];
         $desig          = $_GET['desig'];
         $status         = $_GET['status'];
+        $emp_type       = isset($_GET['emp_type']) && in_array($_GET['emp_type'], array('1', '2'), true) ? $_GET['emp_type'] : null;
         $salary_month   = date('Y-m-01', strtotime($_GET['salary_month']));
         $end_month      = date('Y-m-t', strtotime($_GET['salary_month']));
         // dd($_GET);
@@ -145,9 +149,14 @@ class Common extends CI_Controller {
         if (!empty($_GET['stop_salary'])) {
             $this->db->where('ss.stop_salary', $_GET['stop_salary']);
         }
-        if (!empty($_GET['shift'])) {
+        if ($emp_type !== null || !empty($_GET['shift'])) {
             $this->db->join('pr_emp_com_info as com', 'com.emp_id = ss.emp_id', 'left');
-            $this->db->where('com.emp_shift', $_GET['shift']);
+            if ($emp_type !== null) {
+                $this->db->where('com.emp_type', $emp_type);
+            }
+            if (!empty($_GET['shift'])) {
+                $this->db->where('com.emp_shift', $_GET['shift']);
+            }
         }
         if (!empty($searchInput)) {
             $searchTerms = explode(',', $searchInput);
@@ -176,7 +185,7 @@ class Common extends CI_Controller {
 
 
 
-    function ajax_department_by_unit_id($id = null){
+    function ajax_department_by_unit_id($id = null, $emp_type = null){
 
         $data = array();
         if (empty($id)) {
@@ -184,9 +193,19 @@ class Common extends CI_Controller {
             echo json_encode($data);
             exit;
         }
-        $this->db->select('*');
-        $this->db->from('emp_depertment');
-        $this->db->where('unit_id', $id);
+        if (in_array($emp_type, array('1', '2'), true)) {
+            $this->db->distinct();
+            $this->db->select('department.dept_id, department.dept_name');
+            $this->db->from('emp_depertment as department');
+            $this->db->join('pr_emp_com_info as com', 'com.emp_dept_id = department.dept_id', 'inner');
+            $this->db->where('department.unit_id', $id);
+            $this->db->where('com.unit_id', $id);
+            $this->db->where('com.emp_type', $emp_type);
+        } else {
+            $this->db->select('*');
+            $this->db->from('emp_depertment');
+            $this->db->where('unit_id', $id);
+        }
         $this->db->order_by('dept_name', 'ASC');
         $query = $this->db->get()->result();
 
@@ -200,19 +219,32 @@ class Common extends CI_Controller {
         exit;
     }
 
-    function ajax_section_by_dept_id($id, $unit_id = null){
+    function ajax_section_by_dept_id($id, $unit_id = null, $emp_type = null){
 
         $data = array();
-        $this->db->select('*');
-        $this->db->from('emp_section');
-        $this->db->where('depertment_id', $id);
-        if (!empty($unit_id)) {
-            $this->db->where('unit_id', $unit_id);
+        if (in_array($emp_type, array('1', '2'), true)) {
+            $this->db->distinct();
+            $this->db->select('section.id, section.sec_name_en');
+            $this->db->from('emp_section as section');
+            $this->db->join('pr_emp_com_info as com', 'com.emp_sec_id = section.id', 'inner');
+            $this->db->where('section.depertment_id', $id);
+            $this->db->where('com.emp_dept_id', $id);
+            $this->db->where('com.emp_type', $emp_type);
+            if (!empty($unit_id)) {
+                $this->db->where('com.unit_id', $unit_id);
+            }
+        } else {
+            $this->db->select('*');
+            $this->db->from('emp_section');
+            $this->db->where('depertment_id', $id);
+            if (!empty($unit_id)) {
+                $this->db->where('unit_id', $unit_id);
+            }
         }
         $this->db->order_by('sec_name_en', 'ASC');
         $query = $this->db->get()->result();
 
-        if (empty($query) && !empty($unit_id)) {
+        if (empty($query) && !empty($unit_id) && !in_array($emp_type, array('1', '2'), true)) {
             $this->db->select('*');
             $this->db->from('emp_section');
             $this->db->where('depertment_id', $id);
@@ -280,12 +312,27 @@ class Common extends CI_Controller {
         exit;
     }
 
-    function ajax_designation_by_unit($id){
+    function ajax_designation_by_unit($id, $emp_type = null, $dept_id = null, $section_id = null){
 
         $data = array();
-        $this->db->select('ed.*');
-        $this->db->from('emp_designation ed');
-        $this->db->where('unit_id', $id);
+        if (in_array($emp_type, array('1', '2'), true)) {
+            $this->db->distinct();
+            $this->db->select('ed.id, ed.desig_name');
+            $this->db->from('emp_designation as ed');
+            $this->db->join('pr_emp_com_info as com', 'com.emp_desi_id = ed.id', 'inner');
+            $this->db->where('com.unit_id', $id);
+            $this->db->where('com.emp_type', $emp_type);
+            if (!empty($dept_id)) {
+                $this->db->where('com.emp_dept_id', $dept_id);
+            }
+            if (!empty($section_id)) {
+                $this->db->where('com.emp_sec_id', $section_id);
+            }
+        } else {
+            $this->db->select('ed.*');
+            $this->db->from('emp_designation ed');
+            $this->db->where('unit_id', $id);
+        }
         $this->db->order_by('desig_name', 'ASC');
         $query = $this->db->get()->result();
 
