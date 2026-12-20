@@ -179,6 +179,11 @@ class Ot_approval_model extends CI_Model
             }
 
             if ($actual_ot <= 0) {
+                // Clean up stale pending OT record if attendance no longer has OT
+                $this->db->where('emp_id', $emp_id)
+                         ->where('ot_date', $row_date)
+                         ->where('status', 'pending')
+                         ->delete('pr_daily_ot_approval');
                 continue;
             }
 

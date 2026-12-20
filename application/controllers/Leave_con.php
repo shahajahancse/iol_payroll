@@ -1039,6 +1039,12 @@ class Leave_con extends CI_Controller
                                  ->update('pr_attn_monthly', array($col => $status_to_set));
                     }
 
+                    // If approved leave is valid ('L'), restore any previously forfeited preceding leaves & bridged weekends
+                    if ($status_to_set === 'L') {
+                        $this->Attn_process_model->restore_consecutive_preceding_leaves($leave->emp_id, $curr_date);
+                        $this->Attn_process_model->unbridge_consecutive_subsequent_weekends_holidays($leave->emp_id, $curr_date);
+                    }
+
                     $cur_time = strtotime('+1 day', $cur_time);
                 }
 

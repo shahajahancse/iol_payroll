@@ -764,7 +764,7 @@ class Attn_process_model extends CI_Model{
 				if ($attn_status == 'A') {
 					$this->forfeit_consecutive_preceding_leaves($emp_id, $process_date);
 					$this->bridge_consecutive_subsequent_weekends_holidays($emp_id, $process_date);
-				} elseif ($attn_status == 'P') {
+				} elseif (in_array($attn_status, array('P', 'L', 'OD', 'P(Error)'))) {
 					$this->restore_consecutive_preceding_leaves($emp_id, $process_date);
 					$this->unbridge_consecutive_subsequent_weekends_holidays($emp_id, $process_date);
 				}
@@ -888,6 +888,19 @@ class Attn_process_model extends CI_Model{
 		$rotation_date = date('Y-m-d', strtotime($date));
 		$day_name      = date('l', strtotime($date));
 		$day_num       = date('d', strtotime($date));
+
+		// Safeguard: Never rotate live employee shifts retroactively when re-processing past dates
+		// that already have shift logs in pr_emp_shift_log.
+		if ($rotation_date < date('Y-m-d')) {
+			$already_processed = $this->db->where('shift_log_date', $rotation_date)
+										  ->where('unit_id', $unit)
+										  ->limit(1)
+										  ->get('pr_emp_shift_log')
+										  ->num_rows() > 0;
+			if ($already_processed) {
+				return;
+			}
+		}
 
 		$this->init_shift_rotation_log_table();
 
@@ -1661,6 +1674,9 @@ class Attn_process_model extends CI_Model{
                 $prev_date = date('Y-m-d', strtotime("$prev_date - 1 days"));
                 continue;
             }
+            if ($this->leave_chech($prev_date, $emp_id) || $this->od_check($prev_date, $emp_id)) {
+                break;
+            }
             $log = $this->db->select('present_status, in_time, out_time')
                             ->where('emp_id', $emp_id)
                             ->where('shift_log_date', $prev_date)
@@ -1683,6 +1699,9 @@ class Attn_process_model extends CI_Model{
             if ($this->check_weekend($emp_id, $next_date)) {
                 $next_date = date('Y-m-d', strtotime("$next_date + 1 days"));
                 continue;
+            }
+            if ($this->leave_chech($next_date, $emp_id) || $this->od_check($next_date, $emp_id)) {
+                break;
             }
             $log = $this->db->select('present_status, in_time, out_time')
                             ->where('emp_id', $emp_id)
@@ -1708,31 +1727,52 @@ class Attn_process_model extends CI_Model{
     {
         $next_date = date('Y-m-d', strtotime("$date + 1 days"));
         for ($i = 0; $i < 15; $i++) {
+            // If next_date is an approved Leave in pr_leave_trans, it is NOT absent
+            // (even if pr_emp_shift_log still holds stale 'A' from before re-processing).
+            if ($this->leave_chech($next_date, $emp_id)) {
+                $next_date = date('Y-m-d', strtotime("$next_date + 1 days"));
+                continue;
+            }
+            if ($this->od_check($next_date, $emp_id)) {
+                return false;
+            }
+
             $log = $this->db->select('present_status, in_time, out_time')
                             ->where('emp_id', $emp_id)
                             ->where('shift_log_date', $next_date)
                             ->get('pr_emp_shift_log')
                             ->row();
+
+            $has_punch = false;
             if (!empty($log)) {
                 $has_punch = (!empty($log->in_time) && $log->in_time != '00:00:00') || (!empty($log->out_time) && $log->out_time != '00:00:00');
-                if (!$has_punch) {
-                    $table = 'att_' . date('Y_m', strtotime($next_date));
-                    if ($this->db->table_exists($table)) {
-                        $com_p = $this->db->select('proxi_id')->where('emp_id', $emp_id)->get('pr_emp_com_info')->row();
-                        $pid = !empty($com_p) ? $com_p->proxi_id : $emp_id;
-                        $has_punch = ($this->db->where('proxi_id', $pid)->like('date_time', $next_date)->get($table)->num_rows() > 0);
-                    }
+            }
+            if (!$has_punch) {
+                $table = 'att_' . date('Y_m', strtotime($next_date));
+                if ($this->db->table_exists($table)) {
+                    $com_p = $this->db->select('proxi_id')->where('emp_id', $emp_id)->get('pr_emp_com_info')->row();
+                    $pid = !empty($com_p) ? $com_p->proxi_id : $emp_id;
+                    $has_punch = ($this->db->where('proxi_id', $pid)->like('date_time', $next_date)->get($table)->num_rows() > 0);
                 }
-                if ($has_punch) {
-                    return false;
-                }
+            }
+            if ($has_punch) {
+                return false;
+            }
+
+            // Skip weekends/holidays BEFORE checking stale 'A' status (in case they were previously bridged)
+            $is_w = $this->check_weekend($emp_id, $next_date);
+            $is_h = $this->check_holiday($emp_id, $next_date);
+            if ($is_w || $is_h) {
+                $next_date = date('Y-m-d', strtotime("$next_date + 1 days"));
+                continue;
+            }
+
+            if (!empty($log)) {
                 $status = strtoupper(trim($log->present_status));
                 if ($status === 'A') {
                     return true;
                 }
-                $is_w = $this->check_weekend($emp_id, $next_date);
-                $is_h = $this->check_holiday($emp_id, $next_date);
-                if ($status === 'W' || $status === 'H' || $status === 'L' || $is_w || $is_h) {
+                if ($status === 'W' || $status === 'H' || $status === 'L') {
                     $next_date = date('Y-m-d', strtotime("$next_date + 1 days"));
                     continue;
                 }
