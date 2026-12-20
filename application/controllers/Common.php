@@ -3,6 +3,22 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Common extends CI_Controller {
 
+    public function __construct()
+    {
+        parent::__construct();
+        if ($this->session->userdata('logged_in') == false) {
+            if ($this->input->is_ajax_request()) {
+                $this->output->set_content_type('application/json')
+                             ->set_status_header(401)
+                             ->set_output(json_encode(array('status' => false, 'message' => 'Session expired. Please login again.')))
+                             ->_display();
+                exit;
+            }
+            redirect('authentication');
+            exit;
+        }
+    }
+
     function grid_emp_list($unit, $dept=NULL, $section=NULL, $line=NULL, $desig=NULL){
         $searchInput = isset($_GET['searchi']) ? $_GET['searchi'] : null;
         // if (empty($_GET['status'])) {

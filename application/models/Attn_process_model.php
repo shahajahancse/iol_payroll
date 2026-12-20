@@ -1385,6 +1385,12 @@ class Attn_process_model extends CI_Model{
 			$emp_id = trim($emp_id);
 			if (empty($emp_id)) continue;
 
+			// Never insert/update shift log after resign_date or left_date
+			if (!$this->check_resign($emp_id, $date) || !$this->check_left($emp_id, $date)) {
+				$this->attn_delete_for_eligibility_failed($emp_id, $date);
+				continue;
+			}
+
 			$shift_log = $this->db->where('emp_id', $emp_id)
 								  ->where('shift_log_date', $date)
 								  ->get('pr_emp_shift_log')
@@ -2029,6 +2035,10 @@ class Attn_process_model extends CI_Model{
         // Rule 3: If an employee is Absent immediately before a weekend, mark relevant consecutive weekend days as Absent
         $next_date = date('Y-m-d', strtotime("$absent_date + 1 days"));
         for ($i = 0; $i < 7; $i++) {
+            // Never create/update shift logs after resign_date or left_date
+            if (!$this->check_resign($emp_id, $next_date) || !$this->check_left($emp_id, $next_date)) {
+                break;
+            }
             if (!$this->check_weekend($emp_id, $next_date)) {
                 break;
             }
@@ -2286,14 +2296,25 @@ class Attn_process_model extends CI_Model{
 		$this->db->where('shift_log_date',$att_date);
 		$this->db->delete('pr_emp_shift_log');
 
-		// Also clean up any shift logs after left_date or resign_date if employee is left/resigned
+		$has_ot_tbl = $this->db->table_exists('pr_daily_ot_approval');
+		if ($has_ot_tbl) {
+			$this->db->where('emp_id', $emp_id)->where('ot_date', $att_date)->delete('pr_daily_ot_approval');
+		}
+
+		// Also clean up any shift logs & OT approvals after left_date or resign_date if employee is left/resigned
 		$left_row = $this->db->select('left_date')->where('emp_id', $emp_id)->get('pr_emp_left_history')->row();
 		if (!empty($left_row) && !empty($left_row->left_date)) {
 			$this->db->where('emp_id', $emp_id)->where('shift_log_date >', $left_row->left_date)->delete('pr_emp_shift_log');
+			if ($has_ot_tbl) {
+				$this->db->where('emp_id', $emp_id)->where('ot_date >', $left_row->left_date)->delete('pr_daily_ot_approval');
+			}
 		}
 		$resign_row = $this->db->select('resign_date')->where('emp_id', $emp_id)->get('pr_emp_resign_history')->row();
 		if (!empty($resign_row) && !empty($resign_row->resign_date)) {
 			$this->db->where('emp_id', $emp_id)->where('shift_log_date >', $resign_row->resign_date)->delete('pr_emp_shift_log');
+			if ($has_ot_tbl) {
+				$this->db->where('emp_id', $emp_id)->where('ot_date >', $resign_row->resign_date)->delete('pr_daily_ot_approval');
+			}
 		}
 	}
 

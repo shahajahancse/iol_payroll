@@ -1369,7 +1369,7 @@ function get_all_emp_present_error($line_id, $unit_id, $report_date)
 				$this->db->select('d.dept_id, d.dept_name, d.dept_bangla, COUNT(com.emp_id) as total_emp');
 				$this->db->from('emp_depertment as d');
 				if (!empty($all_id)) {
-					$id_list = implode(',', array_map(function($v){ return "'".$v."'"; }, $all_id));
+					$id_list = implode(',', array_map(function($v){ return $this->db->escape($v); }, $all_id));
 					$this->db->join('pr_emp_com_info as com', 'com.emp_dept_id = d.dept_id AND com.emp_cat_id = 1 AND com.emp_id IN ('.$id_list.')', 'left', false);
 				} else {
 					$this->db->join('pr_emp_com_info as com', '1=0', 'left', false);
@@ -1400,7 +1400,7 @@ function get_all_emp_present_error($line_id, $unit_id, $report_date)
 				$this->db->select('deg.id as desig_id, deg.desig_name, deg.desig_bangla, COUNT(com.emp_id) as total_emp');
 				$this->db->from('emp_designation as deg');
 				if (!empty($all_id)) {
-					$id_list = implode(',', array_map(function($v){ return "'".$v."'"; }, $all_id));
+					$id_list = implode(',', array_map(function($v){ return $this->db->escape($v); }, $all_id));
 					$this->db->join('pr_emp_com_info as com', 'com.emp_desi_id = deg.id AND com.emp_cat_id = 1 AND com.emp_id IN ('.$id_list.')', 'left', false);
 				} else {
 					$this->db->join('pr_emp_com_info as com', '1=0', 'left', false);
@@ -1433,7 +1433,7 @@ function get_all_emp_present_error($line_id, $unit_id, $report_date)
 				$this->db->from('emp_section as s');
 				$this->db->join('emp_depertment as d', 'd.dept_id = s.depertment_id', 'left');
 				if (!empty($all_id)) {
-					$id_list = implode(',', array_map(function($v){ return "'".$v."'"; }, $all_id));
+					$id_list = implode(',', array_map(function($v){ return $this->db->escape($v); }, $all_id));
 					$this->db->join('pr_emp_com_info as com', 'com.emp_sec_id = s.id AND com.emp_cat_id = 1 AND com.emp_id IN ('.$id_list.')', 'left', false);
 				} else {
 					$this->db->join('pr_emp_com_info as com', '1=0', 'left', false);
@@ -1465,7 +1465,7 @@ function get_all_emp_present_error($line_id, $unit_id, $report_date)
 				$this->db->select('l.id as line_id, l.line_name_en, l.line_name_bn, COUNT(com.emp_id) as total_emp');
 				$this->db->from('emp_line_num as l');
 				if (!empty($all_id)) {
-					$id_list = implode(',', array_map(function($v){ return "'".$v."'"; }, $all_id));
+					$id_list = implode(',', array_map(function($v){ return $this->db->escape($v); }, $all_id));
 					$this->db->join('pr_emp_com_info as com', 'com.emp_line_id = l.id AND com.emp_cat_id = 1 AND com.emp_id IN ('.$id_list.')', 'left', false);
 				} else {
 					$this->db->join('pr_emp_com_info as com', '1=0', 'left', false);

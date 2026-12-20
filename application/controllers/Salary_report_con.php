@@ -5,6 +5,18 @@ class Salary_report_con extends CI_Controller {
 	{
 		parent::__construct();
 
+		if ($this->session->userdata('logged_in') == false) {
+			if ($this->input->is_ajax_request()) {
+				$this->output->set_content_type('application/json')
+							 ->set_status_header(401)
+							 ->set_output(json_encode(array('status' => false, 'message' => 'Session expired. Please login again.')))
+							 ->_display();
+				exit;
+			}
+			redirect('authentication');
+			exit;
+		}
+
 		/* Standard Libraries */
 		$this->load->model('Grid_model');
 		$this->load->model('Leave_model');

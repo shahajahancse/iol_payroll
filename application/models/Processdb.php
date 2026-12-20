@@ -828,7 +828,7 @@ class Processdb extends CI_Model{
 		if($_FILES["userfile"]["name"] != '')
 		{
 			$config['upload_path'] = './uploads/photo/';
-			$config['allowed_types'] = '*';
+			$config['allowed_types'] = 'jpg|jpeg|png';
 			$config['max_size']	= '4000';
 			$config['max_width']  = '5000';
 			$config['max_height']  = '7000';

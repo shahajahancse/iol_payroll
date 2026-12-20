@@ -12,19 +12,19 @@ class Log_model extends CI_Model{
 	
 	function log_login_insert()
 	{
-		$log_username 	= $user_data=$this->session->userdata('data')->id;
-		$log_ip_address = $_SERVER['REMOTE_ADDR'];
-		$geo = unserialize(file_get_contents("http://www.geoplugin.net/php.gp?ip=$log_ip_address"));
-		$location='www.google.com/maps?q='.$geo['geoplugin_latitude'].','.$geo['geoplugin_longitude'];
+		$user_data      = $this->session->userdata('data');
+		$log_username   = !empty($user_data) && isset($user_data->id) ? $user_data->id : 0;
+		$log_ip_address = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+		$location       = '';
+		$address        = 'IP : ' . $log_ip_address;
 
-		//dd($geo);
-		$user_agent 	= $_SERVER['HTTP_USER_AGENT'];
+		$user_agent 	= isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
 		$log_message 	= "LOGIN : IN  --> [USERNAME : $log_username, has Login  from $log_ip_address, USER_AGENT : $user_agent]";
 		$form_data=array(
 			'member_id' => $log_username,
 			'ip' => $log_ip_address,
 			'location' => $location,
-			'address' => 'City : '.$geo['geoplugin_city'].', Division: ' .$geo['geoplugin_region'].', Country : '.$geo['geoplugin_countryName'],
+			'address' => $address,
 			'status' =>1
 		);
 

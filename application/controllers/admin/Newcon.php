@@ -29,6 +29,7 @@ class Newcon extends CI_Controller {
 		$data =$this->admin_model->check_user_account_FE();
 		if ($data['logged_in']==true)
 		{
+			$this->session->sess_regenerate(TRUE);
 			$this->session->set_userdata($data);
 			$this->Log_model->log_login_insert();
 		}

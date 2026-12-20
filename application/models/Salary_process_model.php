@@ -205,6 +205,7 @@ class Salary_process_model extends CI_Model{
 		            $resign_check   = $this->resign_check($emp_id, $start_date, $end_date);
 		            $left_check     = $this->left_check($emp_id, $start_date, $end_date);
 					$start_date     = date("Y-m-01", strtotime($process_month));
+					$attn_end_date  = $end_date;
 		            if($resign_check != false and $salary_month == $join_month)
 		            {
 		                $resign_after_absent = $this->get_days($resign_check['resign_date'],$end_date);
@@ -212,6 +213,7 @@ class Salary_process_model extends CI_Model{
 
 		                $before_after_absent = ($resign_after_absent - 1) + ($doj_before_absent - 1);
 		                $join_left_resign = $num_of_days - $before_after_absent;
+		                $attn_end_date = $resign_check['resign_date'];
 		            }
 		            elseif($left_check != false and $salary_month == $join_month)
 		            {
@@ -221,6 +223,7 @@ class Salary_process_model extends CI_Model{
 
 		                $before_after_absent = ($doj_before_absent - 1) + ($resign_after_absent - 1);
 		                $join_left_resign = $num_of_days - $before_after_absent;
+		                $attn_end_date = $left_check['left_date'];
 		            }
 		            elseif($resign_check != false)
 		            {
@@ -229,6 +232,7 @@ class Salary_process_model extends CI_Model{
 
 		                $before_after_absent = $resign_after_absent - 1;
 		                $join_left_resign = $num_of_days - $before_after_absent;
+		                $attn_end_date = $resign_check['resign_date'];
 		            }
 		            elseif($left_check != false)
 		            {
@@ -237,6 +241,7 @@ class Salary_process_model extends CI_Model{
 
 		                $before_after_absent = $resign_after_absent - 1;
 		                $join_left_resign = $num_of_days - $before_after_absent;
+		                $attn_end_date = $left_check['left_date'];
 		            }
 		            elseif($salary_month == $join_month)
 		            {
@@ -248,8 +253,16 @@ class Salary_process_model extends CI_Model{
 		                $before_after_absent = 0;
 		            }
 
+					// Clean up any stray attendance/OT rows after resign/left date
+					if ($attn_end_date < $end_date) {
+						$this->db->where('emp_id', $emp_id)->where('shift_log_date >', $attn_end_date)->delete('pr_emp_shift_log');
+						if ($this->db->table_exists('pr_daily_ot_approval')) {
+							$this->db->where('emp_id', $emp_id)->where('ot_date >', $attn_end_date)->delete('pr_daily_ot_approval');
+						}
+					}
+
 					// attendance status check with out ml leave
-					$attendances = $this->attendance_check($emp_id, $start_date, $end_date);
+					$attendances = $this->attendance_check($emp_id, $start_date, $attn_end_date);
 					$attend  =  $attendances->attend;
 					$absent  =  $attendances->absent;
 					$weekend =  $attendances->weekend;
@@ -257,7 +270,7 @@ class Salary_process_model extends CI_Model{
 					$total_leave =  $attendances->total_leave;
 
 					// dd($attendances);
-					$leaves = $this->leave_db($rows->emp_id, $start_date, $end_date);
+					$leaves = $this->leave_db($rows->emp_id, $start_date, $attn_end_date);
 
 					$cas_leave  = isset($leaves['cl']) ? $leaves['cl'] : 0;
 					$sick_leave = isset($leaves['sl']) ? $leaves['sl'] : 0;
@@ -349,7 +362,7 @@ class Salary_process_model extends CI_Model{
 					//==============================================================
 
 					//ABSENT DEDUCTION FOR NON-COMPLIENCE
-					if( $start_date < '30-04-2024'){
+					if( $start_date >= '2024-04-30'){
 						$num_of_day = $num_of_days; // calculation based on actual days of month
 						if($pay_days != 0){
 							$total_deduct_days = $absent + $wp_leave + $consecutive_late_absent;
@@ -687,6 +700,11 @@ class Salary_process_model extends CI_Model{
 					{
 						$this->db->insert("pay_salary_sheet_com",$data_com);
 					}
+				} else {
+					// Employee is ineligible for this salary month (e.g., resigned/left in a previous month or joined in a future month):
+					// Remove any stale salary sheet rows for this month so they never appear in salary reports.
+					$this->db->where("emp_id", $emp_id)->where("salary_month", $start_date)->delete("pay_salary_sheet");
+					$this->db->where("emp_id", $emp_id)->where("salary_month", $start_date)->delete("pay_salary_sheet_com");
 				}
 			}
 			return "Process completed successfully";
@@ -735,6 +753,11 @@ class Salary_process_model extends CI_Model{
 
 	function get_emp_info($dddd, $unit_id)
 	{
+		$emp_ids = is_array($dddd) ? $dddd : array_filter(array_map('trim', explode(',', (string)$dddd)), function($v) { return $v !== ''; });
+		if (empty($emp_ids)) {
+			return $this->db->query("SELECT 1 FROM pr_emp_com_info WHERE 1=0");
+		}
+		$escaped_ids = implode(',', array_map(array($this->db, 'escape'), $emp_ids));
 		$sql = "SELECT
 			pr_emp_com_info.id,
 			pr_emp_com_info.emp_id,
@@ -757,7 +780,7 @@ class Salary_process_model extends CI_Model{
 		LEFT JOIN emp_section ON emp_section.id = pr_emp_com_info.emp_sec_id
 		LEFT JOIN pr_emp_shift ON pr_emp_shift.id = pr_emp_com_info.emp_shift
 		WHERE pr_emp_com_info.unit_id = ?
-		AND pr_emp_per_info.emp_id IN (".$dddd.")";
+		AND pr_emp_per_info.emp_id IN (".$escaped_ids.")";
 		$query = $this->db->query($sql, array($unit_id));
 		return $query;
 	}

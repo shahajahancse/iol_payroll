@@ -12,8 +12,9 @@ class Penalty_con extends CI_Controller
             if ($this->input->is_ajax_request()) {
                 $this->output->set_content_type('application/json')
                              ->set_status_header(401)
-                             ->set_output(json_encode(array('status' => false, 'message' => 'Session expired. Please login again.')));
-                return;
+                             ->set_output(json_encode(array('status' => false, 'message' => 'Session expired. Please login again.')))
+                             ->_display();
+                exit;
             }
             redirect("authentication");
         }

@@ -3239,8 +3239,14 @@ class Entry_system_con extends CI_Controller
             }
             // $this->db->insert_batch('pr_emp_left_history', $data);
 
-            // Delete obsolete attendance/shift logs after left date
+            // Delete obsolete attendance/shift logs, OT approvals, and future-month salary sheets after left date
             $this->db->where('emp_id', $sql)->where('shift_log_date >', $date)->delete('pr_emp_shift_log');
+            if ($this->db->table_exists('pr_daily_ot_approval')) {
+                $this->db->where('emp_id', $sql)->where('ot_date >', $date)->delete('pr_daily_ot_approval');
+            }
+            $left_month = date('Y-m-01', strtotime($date));
+            $this->db->where('emp_id', $sql)->where('salary_month >', $left_month)->delete('pay_salary_sheet');
+            $this->db->where('emp_id', $sql)->where('salary_month >', $left_month)->delete('pay_salary_sheet_com');
 
             $this->db->where('unit_id', $unit_id)->where('emp_id', $sql);
             if ($this->db->update('pr_emp_com_info', array('emp_cat_id' => 2,'monitor_con'=>2, 'monitor_type'=> 'Left'))) {
@@ -3258,8 +3264,14 @@ class Entry_system_con extends CI_Controller
                 $this->db->where('unit_id', $unit_id)->where('emp_id', $sql)->update('pr_emp_resign_history', $data);
             }
 
-            // Delete obsolete attendance/shift logs after resign date
+            // Delete obsolete attendance/shift logs, OT approvals, and future-month salary sheets after resign date
             $this->db->where('emp_id', $sql)->where('shift_log_date >', $date)->delete('pr_emp_shift_log');
+            if ($this->db->table_exists('pr_daily_ot_approval')) {
+                $this->db->where('emp_id', $sql)->where('ot_date >', $date)->delete('pr_daily_ot_approval');
+            }
+            $resign_month = date('Y-m-01', strtotime($date));
+            $this->db->where('emp_id', $sql)->where('salary_month >', $resign_month)->delete('pay_salary_sheet');
+            $this->db->where('emp_id', $sql)->where('salary_month >', $resign_month)->delete('pay_salary_sheet_com');
 
             $this->db->where('unit_id', $unit_id)->where('emp_id', $sql);
             if ($this->db->update('pr_emp_com_info', array('emp_cat_id' => 3,'monitor_con'=>2, 'monitor_type'=> 'Resign'))) {
