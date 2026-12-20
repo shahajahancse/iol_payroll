@@ -1033,10 +1033,10 @@ class Entry_system_con extends CI_Controller
 
         if (!empty($emp_id) && $emp_id != $proxi_id) {
             $this->db->where('proxi_id', $emp_id)
-                     ->where('device_id', 0)
-                     ->where('monitor_con', $monitor_con)
-                     ->like('date_time', $date_part)
-                     ->delete($att_table);
+                ->where('device_id', 0)
+                ->where('monitor_con', $monitor_con)
+                ->like('date_time', $date_part)
+                ->delete($att_table);
         }
 
         $data = array(
@@ -1101,7 +1101,7 @@ class Entry_system_con extends CI_Controller
                     emp_section.sec_name_en,
                     emp_line_num.line_name_en,
                     emp_designation.desig_name,
-                ');
+        ');
         $this->db->from('pr_emp_com_info');
         $this->db->join('pr_emp_per_info', 'pr_emp_per_info.emp_id = pr_emp_com_info.emp_id', 'left');
         $this->db->join('emp_depertment', 'emp_depertment.dept_id = pr_emp_com_info.emp_dept_id', 'left');
